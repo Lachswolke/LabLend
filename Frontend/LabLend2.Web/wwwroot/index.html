@@ -1,12 +1,99 @@
 <!doctype html>
 <html lang="de">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>LabLend 2.0</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>LabLend | Werkstättenverwaltung</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
 </head>
 <body>
-    <h1>LabLend 2.0</h1>
-    <p>Frontend-Platzhalter – die Bedienoberfläche ist noch nicht implementiert.</p>
+  <aside class="sidebar">
+    <a class="brand" href="#dashboard"><span class="brand-mark">LL</span><span>LabLend<small>WERKSTATT / 2.0</small></span></a>
+    <p class="nav-label">VERWALTUNG</p>
+    <nav aria-label="Hauptnavigation">
+      <a href="#dashboard" data-page="dashboard">Übersicht</a>
+      <a href="#devices" data-page="devices">Geräte</a>
+      <a href="#categories" data-page="categories">Kategorien</a>
+      <a href="#loans" data-page="loans">Ausleihe &amp; Rückgabe</a>
+      <a href="#reservations" data-page="reservations">Reservierungen</a>
+      <a href="#statistics" data-page="statistics">Statistiken</a>
+    </nav>
+    <div class="sidebar-footer"><span class="status-dot" id="connection-dot"></span><span id="connection-text">API-Verbindung wird geprüft</span><small>LabLend 2.0 · Schulprojekt</small></div>
+  </aside>
+
+  <main>
+    <header class="topbar"><div><p class="eyebrow">GERÄTEVERLEIH</p><h1 id="page-title">Übersicht</h1></div><button id="refresh" class="button secondary" type="button">Aktualisieren</button></header>
+    <div id="notice" role="status" aria-live="polite" hidden></div>
+
+    <section id="dashboard" class="page" aria-labelledby="dashboard-title">
+      <div class="intro"><h2 id="dashboard-title">Werkstatt auf einen Blick</h2><p>Aktueller Bestand und offene Handlungsaufgaben.</p></div>
+      <div class="metrics" id="metrics" aria-live="polite"></div>
+      <article class="panel"><div class="panel-header"><div><h2>Überfällige Geräte</h2><p>Offene Ausleihen nach Fälligkeitsdatum.</p></div><a class="button secondary" href="#loans">Zur Rückgabe</a></div>
+        <div class="table-wrap"><table><thead><tr><th>Gerät</th><th>Schüler</th><th>Klasse / E-Mail</th><th>Fälligkeit</th><th>Aktion</th></tr></thead><tbody id="overdue-rows"></tbody></table></div>
+      </article>
+    </section>
+
+    <section id="devices" class="page" hidden>
+      <article class="panel"><div class="panel-header"><div><h2>Gerätebestand</h2><p>Inventarisieren, bearbeiten und Verfügbarkeit prüfen.</p></div><button type="button" class="button primary" data-action="new-device">Gerät anlegen</button></div>
+        <div class="filters">
+          <label>Suche<input id="device-search" type="search" placeholder="Name oder Inventarnummer"></label>
+          <label>Kategorie<select id="device-category"><option value="">Alle Kategorien</option></select></label>
+          <label>Verfügbarkeit<select id="device-available"><option value="">Alle</option><option value="true">Verfügbar</option><option value="false">Nicht verfügbar</option></select></label>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>Inventar / Gerät</th><th>Kategorie</th><th>Angeschafft</th><th>Status</th><th>Aktionen</th></tr></thead><tbody id="device-rows"></tbody></table></div>
+      </article>
+    </section>
+
+    <section id="categories" class="page" hidden>
+      <article class="panel"><div class="panel-header"><div><h2>Kategorien</h2><p>Maximale Ausleihdauer pro Gerätekategorie.</p></div><button class="button primary" type="button" data-action="new-category">Kategorie anlegen</button></div>
+      <div class="table-wrap"><table><thead><tr><th>ID</th><th>Kategorie</th><th>Max. Ausleihdauer</th><th>Aktion</th></tr></thead><tbody id="category-rows"></tbody></table></div></article>
+    </section>
+
+    <section id="loans" class="page" hidden>
+      <article class="panel"><div class="panel-header"><div><h2>Neue Ausleihe</h2><p>Ein Vorgang kann mehrere Geräte mit unterschiedlichen Fälligkeiten enthalten.</p></div></div>
+        <form id="loan-form">
+          <div class="form-grid"><label>Schüler-ID<input name="studentId" type="number" min="1" max="2147483647" required></label><label>Personal-ID<input name="staffId" type="number" min="1" max="2147483647" required></label></div>
+          <p class="hint">Die API stellt keine Personenliste bereit. Demo: Schüler 1 oder 2, Personal 1. Schüler 1 ist im ursprünglichen Seed gesperrt.</p>
+          <div class="section-heading"><h3>Verfügbare Geräte</h3><span id="selection-count" class="muted">0 ausgewählt</span></div>
+          <div id="loan-device-rows" class="loan-options"></div>
+          <button type="submit" class="button primary">Ausleihe buchen</button>
+        </form>
+      </article>
+      <article class="panel"><div class="panel-header"><div><h2>Ausleihe suchen / Rückgabe</h2><p>Vorgang anhand seiner ID öffnen und Positionen einzeln zurückgeben.</p></div></div>
+        <form id="loan-lookup" class="inline-form"><label>Ausleih-ID<input name="loanId" type="number" min="1" max="2147483647" required></label><button class="button secondary" type="submit">Ausleihe öffnen</button></form>
+        <div id="loan-detail" class="loan-detail"><p class="muted">Noch kein Vorgang ausgewählt.</p></div>
+      </article>
+    </section>
+
+    <section id="reservations" class="page" hidden>
+      <article class="panel"><div class="panel-header"><div><h2>Reservierung anlegen</h2><p>Geräte für Lehrkräfte im Voraus reservieren. Beide Datumsgrenzen sind inklusive.</p></div></div>
+        <form id="reservation-form"><div class="form-grid">
+          <label>Lehrkraft-ID<input name="teacherId" type="number" min="1" max="2147483647" required></label>
+          <label>Gerät<select name="deviceId" id="reservation-device" required><option value="">Gerät auswählen</option></select></label>
+          <label>Von<input name="startDate" type="date" required></label><label>Bis<input name="endDate" type="date" required></label>
+          <label class="wide">Zweck (optional)<textarea name="purpose" maxlength="200" rows="2"></textarea></label>
+        </div><p class="hint">Demo-Lehrkraft: ID 1. Überschneidungen und Defekte prüft die API.</p><button class="button primary" type="submit">Reservieren</button></form>
+      </article>
+      <article class="panel"><div class="panel-header"><div><h2>Reservierungen</h2><p>Bestehende Buchungen einsehen.</p></div><label>Gerät<select id="reservation-filter"><option value="">Alle Geräte</option></select></label></div>
+      <div class="table-wrap"><table><thead><tr><th>Gerät</th><th>Lehrkraft</th><th>Von / Bis</th><th>Zweck</th><th>Aktion</th></tr></thead><tbody id="reservation-rows"></tbody></table></div></article>
+    </section>
+
+    <section id="statistics" class="page" hidden>
+      <article class="panel"><div class="panel-header"><div><h2>Ausleihstatistik</h2><p>Aggregierte Werte aus dem materialisierten SQL-Cube.</p></div></div>
+        <form id="statistics-form" class="inline-form"><label>Von<input name="from" type="date" required></label><label>Bis<input name="to" type="date" required></label><button class="button primary" type="submit">Auswerten</button></form>
+      </article>
+      <div id="statistics-result" aria-live="polite"><p class="muted">Zeitraum auswählen und auswerten.</p></div>
+    </section>
+  </main>
+  <dialog id="dialog" aria-labelledby="dialog-title">
+    <form id="dialog-form">
+      <div class="dialog-header"><h2 id="dialog-title"></h2><button class="button secondary small" type="button" data-action="close-dialog" aria-label="Dialog schließen">Schließen</button></div>
+      <div id="dialog-content"></div>
+      <p id="dialog-error" role="alert" hidden></p>
+      <div class="dialog-footer"><button type="button" class="button secondary" data-action="close-dialog">Abbrechen</button><button type="submit" id="dialog-submit" class="button primary">Speichern</button></div>
+    </form>
+  </dialog>
 </body>
 </html>

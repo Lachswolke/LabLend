@@ -77,3 +77,15 @@ Am Projektende selbst in 8–12 Sätzen beantworten:
 - Wo lag die KI technisch falsch oder war veraltet?
 - Welche Entscheidung wurde bewusst ohne KI getroffen?
 - Was würde beim nächsten Mal anders gefragt?
+
+
+## Weitere Prompts nach der Cube-Implementierung (09.12.2026)
+
+| Nr. | Uhrzeit | Werkzeug und Modell | Prompt (wörtlich) | Ergebnis |
+| --- | --- | --- | --- | --- |
+| 15 | nicht erfasst | ChatGPT, GPT-6.2 | kann ich dir die rechte dazu geben | GitHub-Berechtigungen erläutert. |
+| 16 | nicht erfasst | ChatGPT, GPT-6.2 | ist erstellt | Repository ermittelt. |
+| 17 | nicht erfasst | ChatGPT, GPT-6.2 | push es rauf | Upload über GitHub-Anbindung versucht. |
+| 18 | nicht erfasst | ChatGPT, GPT-6.2 | nutze das github plugin | Quellcode über Git-Objekte übertragen. |
+| 19 | nicht erfasst | ChatGPT, GPT-6.2 | nix da | Upload vervollständigt und main aktualisiert. |
+| 20 | nicht erfasst | ChatGPT, GPT-6.2 | jetzt mach das Frontend dazu | Responsive Werkstättenverwaltung, Same-Origin-API-Proxy, Anbindung an alle 17 API-Operationen. Keine neue Framework-Abhängigkeit, keine Backend-Vertragsänderung. Live-Tests ausständig. |

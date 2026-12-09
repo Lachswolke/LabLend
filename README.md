@@ -31,8 +31,8 @@ Backend/
     DesignTimeFactory.cs EF-Design-Time-Konfiguration
 Frontend/
   Frontend.slnx
-  LabLend2.Web/          Separates, minimales ASP.NET-Core-Frontend
-    wwwroot/            HTML/CSS/JS (derzeit Platzhalter)
+  LabLend2.Web/          Separates ASP.NET-Core-Frontend
+    wwwroot/            HTML/CSS/JS, REST-Client
 ```
 
 Abhängigkeiten: API → BLL → DAL → SQL Server. Controller erhalten `ILabLendService`, die BLL erhält `ILabLendData`. Nur der Composition Root (`Program.cs`) kennt beide konkreten Implementierungen und registriert sie. Die API referenziert den DAL zusätzlich für DI, Design-Time-Konfiguration und den providerunabhängigen `DataConflictException`. Keine generischen Repository-Interfaces, kein zusätzlicher Unit of Work, kein AutoMapper, kein CQRS. EF Core bleibt die einzige Unit of Work; ein DbContext pro HTTP-Request.
@@ -49,7 +49,7 @@ Für einen anderen Datenzugriff wird eine Implementierung von `ILabLendData` reg
 
 Die Interfaces enthalten keine EF-Core-Typen. Entities und Read Models bleiben bewusst im DAL-Projekt. Ein echter Wechsel des Datenbankprodukts erfordert zusätzlich providerangepasste Migrationen, Views, Trigger und Konfiguration. Eine alternative Implementierung oder automatisierte Mock-Tests sind noch nicht enthalten. Das ER-Modell bleibt unverändert; die API wurde um die Kür-Routen erweitert.
 
-Gemeinsame .NET-Einstellungen sind in `Directory.Build.props`, Formatvorgaben in `.editorconfig`. Frontend und Backend werden separat gebaut; das Frontend ist nur ein statischer Platzhalter ohne API-Anbindung. Die Wahl des ASP.NET-Core-Hosts ist eine vorläufige Annahme, da keine Frontend-Technologie vorgegeben wurde.
+Gemeinsame .NET-Einstellungen sind in `Directory.Build.props`, Formatvorgaben in `.editorconfig`. Frontend und Backend werden separat gebaut. Das responsive Frontend verwendet HTML, CSS und JavaScript ohne zusätzliche Frameworks. Der ASP.NET-Core-Host leitet /api-Anfragen serverseitig an das konfigurierte Backend weiter.
 
 ## Startanleitung
 
@@ -103,7 +103,7 @@ dotnet build Frontend/Frontend.slnx
 dotnet run --project Frontend/LabLend2.Web --urls http://localhost:5081
 ```
 
-`http://localhost:5081` zeigt den Frontend-Platzhalter.
+`http://localhost:5081` öffnet die Werkstättenverwaltung. Backend und Frontend müssen gleichzeitig laufen.
 
 ## Codegeneratoren
 
@@ -239,3 +239,40 @@ Das Skript benutzt ausschließlich die Python-Standardbibliothek und dynamische 
 - [ ] Requests in beiden UIs ausführen und Screenshots sichern
 - [ ] PROMPTS.md vervollständigen und Reflexion schreiben
 - [ ] Mindestens ein aussagekräftiger Commit je abgeschlossener Phase
+
+
+## Frontend: Werkstättenverwaltung
+
+Das Frontend ist unter `Frontend/Frontend.slnx` weiterhin ein unabhängiges Projekt. Es besitzt keine Projektreferenz auf das Backend und spricht ausschließlich die REST-API an.
+
+| Ansicht | Funktionen |
+| --- | --- |
+| Übersicht | Bestandszahlen und überfällige Geräte, direkter Sprung zur Ausleihe |
+| Geräte | Suche, Kategorie-/Verfügbarkeitsfilter, Details, CRUD und Reparatur |
+| Kategorien | Liste, Details, Anlage mit maximaler Ausleihdauer |
+| Ausleihe & Rückgabe | Mehrgeräteauswahl, individuelle Fälligkeiten, Ausleihe per ID öffnen, einzelne Rückgabe mit Zustand |
+| Reservierungen | Anlegen, Liste, Gerätefilter und Details |
+| Statistiken | Datumsauswahl, Gesamtanzahl, Geräterangliste und Kategorienrangliste aus dem SQL-Cube |
+
+Alle 17 bestehenden fachlichen API-Operationen werden angesprochen. Die Diagramme visualisieren die gelieferten LoanCount-Werte, ohne Ausleihstatistiken selbst zu berechnen. Die Bestandszahlen im Dashboard zählen dagegen lediglich die geladenen aktuellen Listen.
+
+Das Frontend zeigt HTTP-Fehler und die ProblemDetails des Backends an. Schreibvorgänge verwenden Bestätigungsdialoge bzw. Formularvalidierung; parallele Formular-Submits werden blockiert. Die endgültigen Regeln liegen weiterhin in BLL und SQL. Schüler-, Personal- und Lehrkräfte-IDs müssen eingegeben werden, weil die bestehende API keine entsprechenden Listen-Endpunkte enthält. Demo: Schüler 1 oder 2, Personal 1, Lehrkraft 1. Es gibt auch keine allgemeine Ausleihliste; Ausleihen werden über ihre ID oder die Überfälligkeitsliste geöffnet.
+
+Standardmäßig leitet der Frontend-Host relative `/api/...`-Anfragen an `http://localhost:5080` weiter. So ist kein CORS erforderlich. Die Zieladresse wird ausschließlich serverseitig konfiguriert. Für eine andere Backend-Adresse:
+
+```bash
+Backend__BaseUrl=http://localhost:5090 dotnet run --project Frontend/LabLend2.Web --urls http://localhost:5081
+```
+
+Der Host ist ein einfacher Proxy für GET, POST, PUT und DELETE. Er ist nicht als öffentlicher Reverse Proxy mit Authentifizierung oder Zugriffskontrolle gedacht. Das gesamte Projekt ist eine lokale Schulübung, keine produktionsreife öffentliche Anwendung.
+
+### Frontend prüfen
+
+1. Backend und Frontend wie oben starten; Übersicht muss Bestandszahlen und die überfällige Seed-Ausleihe anzeigen.
+2. Gerät und Kategorie anlegen, Gerät filtern, bearbeiten und löschen; bei Löschkonflikten muss die Fehlermeldung erscheinen.
+3. Zwei verfügbare Geräte an Schüler 2 ausgeben, Ausleihe öffnen und eine Position als defekt zurückgeben. Reparatur anschließend über Geräte buchen.
+4. Eine zukünftige Reservierung anlegen und eine Überschneidung versuchen; die API muss den Konflikt anzeigen.
+5. Statistik mit aktuellem Datum und einem leeren Zeitraum abrufen. Ergebnisse mit `/api/statistics/loans` vergleichen.
+6. Bei ausgeschaltetem Backend muss eine verständliche 502-Fehlermeldung erscheinen. Mobilansicht und Tastaturbedienung prüfen.
+
+Die Frontend-Implementierung ist als Quellcode vorhanden; ein .NET-Build und ein End-to-End-Test mit SQL Server wurden in der Erstellungsumgebung nicht durchgeführt.
