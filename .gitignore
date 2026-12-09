@@ -1,0 +1,32 @@
+# .NET build artifacts
+[Bb]in/
+[Oo]bj/
+[Aa]rtifacts/
+TestResults/
+*.trx
+*.nupkg
+*.snupkg
+
+# IDEs
+.vs/
+.idea/
+*.user
+*.suo
+*.rsuser
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+appsettings.Local.json
+appsettings.*.local.json
+*.pfx
+*.p12
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Python test cache
+__pycache__/
+*.pyc
