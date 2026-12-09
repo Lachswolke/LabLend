@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="LabLend2.DAL/LabLend2.DAL.csproj" />
+  <Project Path="LabLend2.BLL/LabLend2.BLL.csproj" />
+  <Project Path="LabLend2.Api/LabLend2.Api.csproj" />
+</Solution>

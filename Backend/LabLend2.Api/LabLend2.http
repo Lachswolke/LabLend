@@ -1,0 +1,158 @@
+@host = http://localhost:5080
+
+### Seed: alle Geräte; 1 verliehen, 3 defekt, 2/4/5 frei
+GET {{host}}/api/devices
+
+### A1/A6: freie Geräte nach Kategorie
+GET {{host}}/api/devices?categoryId=2&available=true
+
+### A2: Kategorien
+GET {{host}}/api/categories
+
+### Kategorie anlegen (201)
+POST {{host}}/api/categories
+Content-Type: application/json
+
+{"name":"Embedded","maxLoanDays":5}
+
+### Gerät anlegen (201; ID aus Antwort für PUT/DELETE verwenden)
+POST {{host}}/api/devices
+Content-Type: application/json
+
+{"inventoryNumber":"TEST-001","name":"Raspberry Pi","purchaseDate":"2025-01-10","categoryId":1}
+
+### A1: doppelte Inventarnummer (409)
+POST {{host}}/api/devices
+Content-Type: application/json
+
+{"inventoryNumber":"inv-001","name":"Duplikat","purchaseDate":"2025-01-10","categoryId":1}
+
+### Einzelgerät
+GET {{host}}/api/devices/1
+
+### Update: ID 6 nur auf unverändertem Seed nach obiger Erstellung
+PUT {{host}}/api/devices/6
+Content-Type: application/json
+
+{"inventoryNumber":"TEST-001","name":"Raspberry Pi 5","purchaseDate":"2025-01-10","categoryId":2}
+
+### Löschen: Gerät mit Historie (409)
+DELETE {{host}}/api/devices/1
+
+### Löschen: neu angelegtes Gerät (204, ID ggf. anpassen)
+DELETE {{host}}/api/devices/6
+
+### A7: offene überfällige Position von Anna, Schüler 1
+GET {{host}}/api/loans/overdue
+
+### A8: Schüler 1 hat überfälliges Gerät (409)
+POST {{host}}/api/loans
+Content-Type: application/json
+
+{"studentId":1,"staffId":1,"devices":[{"deviceId":2}]}
+
+### A6: defektes Gerät, ganze Ausgabe abgelehnt (409)
+POST {{host}}/api/loans
+Content-Type: application/json
+
+{"studentId":2,"staffId":1,"devices":[{"deviceId":2},{"deviceId":3}]}
+
+### A2: Fälligkeit oberhalb des Maximums (409 bis 2098)
+POST {{host}}/api/loans
+Content-Type: application/json
+
+{"studentId":2,"staffId":1,"devices":[{"deviceId":2,"dueDate":"2099-01-01"}]}
+
+### A4: gemischte Ausgabe mit zwei Geräten (201), Loan-ID aus Antwort notieren
+POST {{host}}/api/loans
+Content-Type: application/json
+
+{"studentId":2,"staffId":1,"devices":[{"deviceId":2},{"deviceId":4}]}
+
+### A6: bereits ausgeliehenes Gerät (409)
+POST {{host}}/api/loans
+Content-Type: application/json
+
+{"studentId":2,"staffId":1,"devices":[{"deviceId":2}]}
+
+### A5: einzelne Rückgabe als defekt; ID 3 nur bei frischem Seed ohne fehlgeschlagene ID-Vergabe, ggf. anpassen
+@loanId = 3
+POST {{host}}/api/loans/{{loanId}}/items/2/return
+Content-Type: application/json
+
+{"returnCondition":"Defective","remark":"Display ausgefallen"}
+
+### A5: übriges Gerät bleibt offen
+GET {{host}}/api/loans/{{loanId}}
+
+### A5: doppelte Rückgabe (409)
+POST {{host}}/api/loans/{{loanId}}/items/2/return
+Content-Type: application/json
+
+{"returnCondition":"Good"}
+
+### A6: Reparatur des anfänglich defekten Geräts (204)
+POST {{host}}/api/devices/3/repair
+
+### A6: erneute Reparatur (409)
+POST {{host}}/api/devices/3/repair
+
+### A8: überfälliges Gerät zurückgeben (204)
+POST {{host}}/api/loans/1/items/1/return
+Content-Type: application/json
+
+{"returnCondition":"Good"}
+
+### A8: nach Rückgabe wieder ausleihberechtigt (201)
+POST {{host}}/api/loans
+Content-Type: application/json
+
+{"studentId":1,"staffId":1,"devices":[{"deviceId":5}]}
+
+### Fehlende Ressource (404 ProblemDetails)
+GET {{host}}/api/devices/2147483647
+
+### Ungültiger Filter (400 ProblemDetails)
+GET {{host}}/api/devices?available=invalid
+
+### Einzelkategorie (200)
+GET {{host}}/api/categories/1
+
+### Ungültige Kategorie (400)
+POST {{host}}/api/categories
+Content-Type: application/json
+
+{"name":"Test","maxLoanDays":0}
+
+### A9: Reservierungen anzeigen (200)
+GET {{host}}/api/reservations?deviceId=3
+
+### A9: Gerät 3 nach Reparatur reservieren (201); Datum muss in der Zukunft liegen
+@startDate = 2027-01-15
+@endDate = 2027-01-17
+POST {{host}}/api/reservations
+Content-Type: application/json
+
+{"teacherId":1,"deviceId":3,"startDate":"{{startDate}}","endDate":"{{endDate}}","purpose":"Projekt"}
+
+### A9: überschneidende Reservierung (409)
+POST {{host}}/api/reservations
+Content-Type: application/json
+
+{"teacherId":1,"deviceId":3,"startDate":"{{startDate}}","endDate":"{{endDate}}"}
+
+### Einzelreservierung (201-ID einsetzen)
+@reservationId = 1
+GET {{host}}/api/reservations/{{reservationId}}
+
+### A10: Schuljahresstatistik (200, beide Kalendertage inklusive)
+GET {{host}}/api/statistics/loans?from=2026-09-01&to=2027-06-30
+
+### A10: ungültiger Zeitraum (400)
+GET {{host}}/api/statistics/loans?from=2027-06-30&to=2026-09-01
+
+### OpenAPI-Dokument
+GET {{host}}/openapi/v1.json
+
+### A10: Leerer Zeitraum (200, totalLoanCount=0, leere Listen)
+GET {{host}}/api/statistics/loans?from=2025-01-01&to=2025-01-02

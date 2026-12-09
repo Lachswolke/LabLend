@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../LabLend2.DAL/LabLend2.DAL.csproj" />
+  </ItemGroup>
+</Project>
